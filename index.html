@@ -35,6 +35,13 @@ canvas#wheel{width:100%;height:auto;display:block}
 .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid #f2f5f7;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));z-index:2}
 .result{text-align:center;font-size:26px;font-weight:800;min-height:36px;margin:6px 0}
 .result .win{color:var(--orange)}
+.setupItem{flex-direction:column;align-items:stretch}
+.setupHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.setupMeta{color:var(--muted);font-size:14px;font-weight:400}
+.setupEditor{display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.setupEntryRow{display:flex;gap:8px;align-items:center}
+.setupEntryRow input[type=text]{flex:1;min-width:0}
+input[type=checkbox]{width:auto;flex:0 0 auto}
 footer{max-width:920px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:14px;text-align:center;display:grid;gap:8px}
 footer a{color:var(--orange)}
 </style>
@@ -53,6 +60,7 @@ footer a{color:var(--orange)}
 <p class="result" id="result"></p>
 <button class="primary big" id="spinBtn"></button>
 <div class="row" style="justify-content:center;margin-top:12px">
+<button id="soundBtn"></button>
 <button id="removeWinnerBtn" class="hidden"></button>
 <button id="resetBtn" class="hidden"></button>
 </div>
@@ -65,6 +73,13 @@ footer a{color:var(--orange)}
 <div class="list" id="entryList"></div>
 </section>
 
+<section class="card">
+<h2 data-i18n="setups"></h2>
+<div class="addRow"><input id="setupName" maxlength="60"><button class="primary" id="saveSetupBtn"></button></div>
+<p class="msg" id="setupMsg"></p>
+<div class="list" id="setupList"></div>
+</section>
+
 <p class="note" data-i18n="hint"></p>
 </main>
 <footer><div>myWheel · Every-Soft · MIT License</div>
@@ -73,26 +88,103 @@ footer a{color:var(--orange)}
 "use strict";
 const COLORS=["#ec4899","#14b8a6","#8b5cf6","#f59e0b","#3b82f6","#22c55e","#ef4444","#06b6d4","#f97316","#a3e635","#e879f9","#facc15"];
 const I18N={
-en:{tagline:"Can't decide? Spin the wheel.",options:"Your options",add:"Add",edit:"Edit",save:"Save",cancel:"Cancel",del:"Delete",placeholder:"New option… e.g. Pizza, Walk, Memory",empty:"No options yet. Add your own – games, meals, tasks, anything.",spin:"🎡 Spin!",spinning:"Spinning…",result:"It's: {name}!",removeWinner:"Take it off the wheel",reset:"Put everything back",onWheel:"{n} on the wheel",doneLabel:"done",backOn:"Back on",offWheel:"Take off",confirmDel:"Really delete “{name}”?",needTwo:"Add at least two options first.",hint:"For everything you can't decide: what to do when bored, what to cook, which task first, games with the kids. Add your options, spin, done. After a result you can take the winner off the wheel so it doesn't come up again right away. Everything stays in your browser (localStorage) – no account, no server, works offline.",donate:"Free tool. If it helps you, a small donation is welcome:"},
-de:{tagline:"Keine Entscheidung? Dreh das Rad.",options:"Deine Optionen",add:"Hinzufügen",edit:"Bearbeiten",save:"Speichern",cancel:"Abbrechen",del:"Löschen",placeholder:"Neue Option… z. B. Pizza, Spazieren, Memory",empty:"Noch keine Optionen. Trage deine eigenen ein – Spiele, Essen, Aufgaben, alles.",spin:"🎡 Drehen!",spinning:"Dreht sich…",result:"Es ist: {name}!",removeWinner:"Vom Rad nehmen",reset:"Alle wieder drauf",onWheel:"{n} auf dem Rad",doneLabel:"gemacht",backOn:"Wieder drauf",offWheel:"Runternehmen",confirmDel:"„{name}“ wirklich löschen?",needTwo:"Trage erst mindestens zwei Optionen ein.",hint:"Für alles, wo du dich nicht entscheiden kannst: Was machen wir bei Langeweile, was koche ich, welche Aufgabe zuerst, Spiele mit den Kindern. Optionen eintragen, drehen, fertig. Nach dem Ergebnis kannst du den Gewinner vom Rad nehmen, damit er nicht gleich wieder kommt. Alles bleibt in deinem Browser (localStorage) – kein Konto, kein Server, geht auch offline.",donate:"Kostenloses Tool. Wenn es dir hilft, freue ich mich über eine kleine Spende:"},
-es:{tagline:"¿No te decides? Gira la rueda.",options:"Tus opciones",add:"Añadir",edit:"Editar",save:"Guardar",cancel:"Cancelar",del:"Eliminar",placeholder:"Nueva opción… p. ej. Pizza, Paseo, Memoria",empty:"Aún no hay opciones. Añade las tuyas: juegos, comidas, tareas, lo que sea.",spin:"🎡 ¡Girar!",spinning:"Girando…",result:"¡Es: {name}!",removeWinner:"Quitar de la rueda",reset:"Poner todo de nuevo",onWheel:"{n} en la rueda",doneLabel:"hecho",backOn:"De nuevo",offWheel:"Quitar",confirmDel:"¿Eliminar de verdad «{name}»?",needTwo:"Añade primero al menos dos opciones.",hint:"Para todo lo que no puedas decidir: qué hacer si hay aburrimiento, qué cocinar, qué tarea primero, juegos con los niños. Añade tus opciones, gira y listo. Tras el resultado puedes quitar el ganador de la rueda para que no salga otra vez enseguida. Todo queda en tu navegador (localStorage): sin cuenta, sin servidor, funciona sin conexión.",donate:"Herramienta gratuita. Si te ayuda, una pequeña donación es bienvenida:"},
-fr:{tagline:"Tu n'arrives pas à choisir ? Tourne la roue.",options:"Tes options",add:"Ajouter",edit:"Modifier",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",placeholder:"Nouvelle option… p. ex. Pizza, Balade, Memory",empty:"Pas encore d'options. Ajoute les tiennes : jeux, repas, tâches, tout.",spin:"🎡 Tourner !",spinning:"Ça tourne…",result:"C'est : {name} !",removeWinner:"Retirer de la roue",reset:"Tout remettre",onWheel:"{n} sur la roue",doneLabel:"fait",backOn:"Remettre",offWheel:"Retirer",confirmDel:"Supprimer vraiment « {name} » ?",needTwo:"Ajoute d'abord au moins deux options.",hint:"Pour tout ce que tu n'arrives pas à décider : quoi faire quand on s'ennuie, quoi cuisiner, quelle tâche d'abord, jeux avec les enfants. Ajoute tes options, tourne, terminé. Après le résultat, tu peux retirer le gagnant de la roue pour qu'il ne revienne pas tout de suite. Tout reste dans ton navigateur (localStorage) : pas de compte, pas de serveur, marche hors ligne.",donate:"Outil gratuit. S'il t'aide, un petit don est bienvenu :"},
-it:{tagline:"Non sai decidere? Gira la ruota.",options:"Le tue opzioni",add:"Aggiungi",edit:"Modifica",save:"Salva",cancel:"Annulla",del:"Elimina",placeholder:"Nuova opzione… es. Pizza, Passeggiata, Memory",empty:"Ancora nessuna opzione. Aggiungi le tue: giochi, pasti, compiti, tutto.",spin:"🎡 Gira!",spinning:"Sta girando…",result:"È: {name}!",removeWinner:"Togli dalla ruota",reset:"Rimetti tutto",onWheel:"{n} sulla ruota",doneLabel:"fatto",backOn:"Rimetti",offWheel:"Togli",confirmDel:"Eliminare davvero «{name}»?",needTwo:"Aggiungi prima almeno due opzioni.",hint:"Per tutto ciò che non riesci a decidere: cosa fare quando ci si annoia, cosa cucinare, quale compito prima, giochi con i bambini. Aggiungi le opzioni, gira, fatto. Dopo il risultato puoi togliere il vincitore dalla ruota, così non esce subito di nuovo. Tutto resta nel tuo browser (localStorage): niente account, niente server, funziona offline.",donate:"Strumento gratuito. Se ti aiuta, una piccola donazione è benvenuta:"},
-zh:{tagline:"决定不了？转一下转盘。",options:"你的选项",add:"添加",edit:"编辑",save:"保存",cancel:"取消",del:"删除",placeholder:"新选项…例如披萨、散步、记忆游戏",empty:"还没有选项。添加你自己的——游戏、饭菜、任务，什么都可以。",spin:"🎡 转！",spinning:"转动中…",result:"是：{name}！",removeWinner:"从转盘上拿掉",reset:"全部放回去",onWheel:"转盘上有 {n} 个",doneLabel:"已完成",backOn:"放回去",offWheel:"拿掉",confirmDel:"真的删除“{name}”吗？",needTwo:"请先添加至少两个选项。",hint:"适用于所有决定不了的事：无聊时做什么、做什么饭、先做哪项任务、和孩子玩什么游戏。添加选项，转一下，就完成了。结果出来后，你可以把赢家从转盘上拿掉，这样它不会马上又出现。所有数据都保存在你的浏览器中（localStorage）——无需账号，没有服务器，可离线使用。",donate:"免费工具。如果它对你有帮助，欢迎小额捐赠："},
-hi:{tagline:"फैसला नहीं हो रहा? पहिया घुमाएँ।",options:"आपके विकल्प",add:"जोड़ें",edit:"बदलें",save:"सहेजें",cancel:"रद्द करें",del:"हटाएँ",placeholder:"नया विकल्प… जैसे पिज़्ज़ा, सैर, मेमोरी",empty:"अभी कोई विकल्प नहीं। अपने खुद के जोड़ें — खेल, खाना, काम, कुछ भी।",spin:"🎡 घुमाएँ!",spinning:"घूम रहा है…",result:"यह है: {name}!",removeWinner:"पहिए से हटाएँ",reset:"सब वापस रखें",onWheel:"पहिए पर {n}",doneLabel:"हो गया",backOn:"वापस रखें",offWheel:"हटाएँ",confirmDel:"क्या सच में “{name}” हटाएँ?",needTwo:"पहले कम से कम दो विकल्प जोड़ें।",hint:"हर उस चीज़ के लिए जिसका फैसला न हो: बोरियत में क्या करें, क्या पकाएँ, कौन-सा काम पहले, बच्चों के साथ खेल। विकल्प जोड़ें, घुमाएँ, हो गया। परिणाम के बाद विजेता को पहिए से हटा सकते हैं ताकि वह तुरंत फिर न आए। सब कुछ आपके ब्राउज़र में रहता है (localStorage) — कोई खाता नहीं, कोई सर्वर नहीं, ऑफ़लाइन भी चलता है।",donate:"मुफ़्त टूल। अगर यह आपकी मदद करता है, तो छोटा दान स्वागत योग्य है:"},
-ru:{tagline:"Не можете решить? Крутите колесо.",options:"Ваши варианты",add:"Добавить",edit:"Изменить",save:"Сохранить",cancel:"Отмена",del:"Удалить",placeholder:"Новый вариант… напр. Пицца, Прогулка, Мемори",empty:"Пока нет вариантов. Добавьте свои — игры, еду, задачи, что угодно.",spin:"🎡 Крутить!",spinning:"Крутится…",result:"Это: {name}!",removeWinner:"Убрать с колеса",reset:"Вернуть всё",onWheel:"{n} на колесе",doneLabel:"сделано",backOn:"Вернуть",offWheel:"Убрать",confirmDel:"Правда удалить «{name}»?",needTwo:"Сначала добавьте хотя бы два варианта.",hint:"Для всего, что не можете решить: чем заняться от скуки, что приготовить, какая задача первой, игры с детьми. Добавьте варианты, крутите — готово. После результата победителя можно убрать с колеса, чтобы он не выпал снова сразу. Всё остаётся в вашем браузере (localStorage) — без аккаунта и сервера, работает офлайн.",donate:"Бесплатный инструмент. Если он помогает, небольшое пожертвование приветствуется:"}
+en:{tagline:"Can't decide? Spin the wheel.",options:"Your options",add:"Add",edit:"Edit",save:"Save",cancel:"Cancel",del:"Delete",placeholder:"New option… e.g. Pizza, Walk, Memory",empty:"No options yet. Add your own – games, meals, tasks, anything.",spin:"🎡 Spin!",spinning:"Spinning…",result:"It's: {name}!",removeWinner:"Take it off the wheel",reset:"Put everything back",onWheel:"{n} on the wheel",doneLabel:"done",backOn:"Back on",offWheel:"Take off",confirmDel:"Really delete “{name}”?",needTwo:"Add at least two options first.",soundOn:"🔊 Sound on",soundOff:"🔇 Sound off",setups:"Saved setups",setupNamePlaceholder:"Setup name… e.g. Games, Dinner",saveSetup:"Save current wheel",setupsEmpty:"No saved setups yet. Save the current wheel as a setup to load it again later.",load:"Load",updateSetup:"Update with current wheel",setupEntries:"{n} options",confirmDelSetup:"Really delete setup \u201c{name}\u201d?",needSetupName:"Give the setup a name first.",setupNeedEntries:"Add at least one option first.",setupSaved:"Setup \u201c{name}\u201d saved.",setupLoaded:"Setup \u201c{name}\u201d loaded.",setupUpdated:"Setup \u201c{name}\u201d updated.",up:"Move up",down:"Move down",hint:"For everything you can't decide: what to do when bored, what to cook, which task first, games with the kids. Add your options, spin, done. After a result you can take the winner off the wheel so it doesn't come up again right away. Everything stays in your browser (localStorage) – no account, no server, works offline. Save different wheels as setups and load them again anytime; the sound can be switched off.",donate:"Free tool. If it helps you, a small donation is welcome:"},
+de:{tagline:"Keine Entscheidung? Dreh das Rad.",options:"Deine Optionen",add:"Hinzufügen",edit:"Bearbeiten",save:"Speichern",cancel:"Abbrechen",del:"Löschen",placeholder:"Neue Option… z. B. Pizza, Spazieren, Memory",empty:"Noch keine Optionen. Trage deine eigenen ein – Spiele, Essen, Aufgaben, alles.",spin:"🎡 Drehen!",spinning:"Dreht sich…",result:"Es ist: {name}!",removeWinner:"Vom Rad nehmen",reset:"Alle wieder drauf",onWheel:"{n} auf dem Rad",doneLabel:"gemacht",backOn:"Wieder drauf",offWheel:"Runternehmen",confirmDel:"„{name}“ wirklich löschen?",needTwo:"Trage erst mindestens zwei Optionen ein.",soundOn:"🔊 Ton an",soundOff:"🔇 Ton aus",setups:"Gespeicherte Setups",setupNamePlaceholder:"Setup-Name… z. B. Spiele, Abendessen",saveSetup:"Aktuelles Rad speichern",setupsEmpty:"Noch keine gespeicherten Setups. Speichere das aktuelle Rad als Setup, um es später wieder zu laden.",load:"Laden",updateSetup:"Mit aktuellem Rad aktualisieren",setupEntries:"{n} Optionen",confirmDelSetup:"Setup \u201e{name}\u201c wirklich löschen?",needSetupName:"Gib dem Setup erst einen Namen.",setupNeedEntries:"Trage erst mindestens eine Option ein.",setupSaved:"Setup \u201e{name}\u201c gespeichert.",setupLoaded:"Setup \u201e{name}\u201c geladen.",setupUpdated:"Setup \u201e{name}\u201c aktualisiert.",up:"Nach oben",down:"Nach unten",hint:"Für alles, wo du dich nicht entscheiden kannst: Was machen wir bei Langeweile, was koche ich, welche Aufgabe zuerst, Spiele mit den Kindern. Optionen eintragen, drehen, fertig. Nach dem Ergebnis kannst du den Gewinner vom Rad nehmen, damit er nicht gleich wieder kommt. Alles bleibt in deinem Browser (localStorage) – kein Konto, kein Server, geht auch offline. Verschiedene Räder kannst du als Setups speichern und jederzeit wieder laden; der Ton lässt sich ausschalten.",donate:"Kostenloses Tool. Wenn es dir hilft, freue ich mich über eine kleine Spende:"},
+es:{tagline:"¿No te decides? Gira la rueda.",options:"Tus opciones",add:"Añadir",edit:"Editar",save:"Guardar",cancel:"Cancelar",del:"Eliminar",placeholder:"Nueva opción… p. ej. Pizza, Paseo, Memoria",empty:"Aún no hay opciones. Añade las tuyas: juegos, comidas, tareas, lo que sea.",spin:"🎡 ¡Girar!",spinning:"Girando…",result:"¡Es: {name}!",removeWinner:"Quitar de la rueda",reset:"Poner todo de nuevo",onWheel:"{n} en la rueda",doneLabel:"hecho",backOn:"De nuevo",offWheel:"Quitar",confirmDel:"¿Eliminar de verdad «{name}»?",needTwo:"Añade primero al menos dos opciones.",soundOn:"🔊 Sonido activado",soundOff:"🔇 Sonido desactivado",setups:"Configuraciones guardadas",setupNamePlaceholder:"Nombre… p. ej. Juegos, Cena",saveSetup:"Guardar la rueda actual",setupsEmpty:"Aún no hay configuraciones guardadas. Guarda la rueda actual para cargarla más tarde.",load:"Cargar",updateSetup:"Actualizar con la rueda actual",setupEntries:"{n} opciones",confirmDelSetup:"¿Eliminar de verdad la configuración «{name}»?",needSetupName:"Ponle primero un nombre a la configuración.",setupNeedEntries:"Añade primero al menos una opción.",setupSaved:"Configuración «{name}» guardada.",setupLoaded:"Configuración «{name}» cargada.",setupUpdated:"Configuración «{name}» actualizada.",up:"Subir",down:"Bajar",hint:"Para todo lo que no puedas decidir: qué hacer si hay aburrimiento, qué cocinar, qué tarea primero, juegos con los niños. Añade tus opciones, gira y listo. Tras el resultado puedes quitar el ganador de la rueda para que no salga otra vez enseguida. Todo queda en tu navegador (localStorage): sin cuenta, sin servidor, funciona sin conexión. Guarda distintas ruedas como configuraciones y cárgalas cuando quieras; el sonido se puede desactivar.",donate:"Herramienta gratuita. Si te ayuda, una pequeña donación es bienvenida:"},
+fr:{tagline:"Tu n'arrives pas à choisir ? Tourne la roue.",options:"Tes options",add:"Ajouter",edit:"Modifier",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",placeholder:"Nouvelle option… p. ex. Pizza, Balade, Memory",empty:"Pas encore d'options. Ajoute les tiennes : jeux, repas, tâches, tout.",spin:"🎡 Tourner !",spinning:"Ça tourne…",result:"C'est : {name} !",removeWinner:"Retirer de la roue",reset:"Tout remettre",onWheel:"{n} sur la roue",doneLabel:"fait",backOn:"Remettre",offWheel:"Retirer",confirmDel:"Supprimer vraiment « {name} » ?",needTwo:"Ajoute d'abord au moins deux options.",soundOn:"🔊 Son activé",soundOff:"🔇 Son coupé",setups:"Configurations enregistrées",setupNamePlaceholder:"Nom… p. ex. Jeux, Dîner",saveSetup:"Enregistrer la roue actuelle",setupsEmpty:"Pas encore de configurations enregistrées. Enregistre la roue actuelle pour la recharger plus tard.",load:"Charger",updateSetup:"Mettre à jour avec la roue actuelle",setupEntries:"{n} options",confirmDelSetup:"Supprimer vraiment la configuration « {name} » ?",needSetupName:"Donne d'abord un nom à la configuration.",setupNeedEntries:"Ajoute d'abord au moins une option.",setupSaved:"Configuration « {name} » enregistrée.",setupLoaded:"Configuration « {name} » chargée.",setupUpdated:"Configuration « {name} » mise à jour.",up:"Monter",down:"Descendre",hint:"Pour tout ce que tu n'arrives pas à décider : quoi faire quand on s'ennuie, quoi cuisiner, quelle tâche d'abord, jeux avec les enfants. Ajoute tes options, tourne, terminé. Après le résultat, tu peux retirer le gagnant de la roue pour qu'il ne revienne pas tout de suite. Tout reste dans ton navigateur (localStorage) : pas de compte, pas de serveur, marche hors ligne. Enregistre différentes roues comme configurations et recharge-les quand tu veux ; le son peut être coupé.",donate:"Outil gratuit. S'il t'aide, un petit don est bienvenu :"},
+it:{tagline:"Non sai decidere? Gira la ruota.",options:"Le tue opzioni",add:"Aggiungi",edit:"Modifica",save:"Salva",cancel:"Annulla",del:"Elimina",placeholder:"Nuova opzione… es. Pizza, Passeggiata, Memory",empty:"Ancora nessuna opzione. Aggiungi le tue: giochi, pasti, compiti, tutto.",spin:"🎡 Gira!",spinning:"Sta girando…",result:"È: {name}!",removeWinner:"Togli dalla ruota",reset:"Rimetti tutto",onWheel:"{n} sulla ruota",doneLabel:"fatto",backOn:"Rimetti",offWheel:"Togli",confirmDel:"Eliminare davvero «{name}»?",needTwo:"Aggiungi prima almeno due opzioni.",soundOn:"🔊 Audio attivo",soundOff:"🔇 Audio disattivo",setups:"Configurazioni salvate",setupNamePlaceholder:"Nome… es. Giochi, Cena",saveSetup:"Salva la ruota attuale",setupsEmpty:"Ancora nessuna configurazione salvata. Salva la ruota attuale per ricaricarla più tardi.",load:"Carica",updateSetup:"Aggiorna con la ruota attuale",setupEntries:"{n} opzioni",confirmDelSetup:"Eliminare davvero la configurazione «{name}»?",needSetupName:"Dai prima un nome alla configurazione.",setupNeedEntries:"Aggiungi prima almeno un'opzione.",setupSaved:"Configurazione «{name}» salvata.",setupLoaded:"Configurazione «{name}» caricata.",setupUpdated:"Configurazione «{name}» aggiornata.",up:"Sposta su",down:"Sposta giù",hint:"Per tutto ciò che non riesci a decidere: cosa fare quando ci si annoia, cosa cucinare, quale compito prima, giochi con i bambini. Aggiungi le opzioni, gira, fatto. Dopo il risultato puoi togliere il vincitore dalla ruota, così non esce subito di nuovo. Tutto resta nel tuo browser (localStorage): niente account, niente server, funziona offline. Salva diverse ruote come configurazioni e ricaricale quando vuoi; l'audio si può disattivare.",donate:"Strumento gratuito. Se ti aiuta, una piccola donazione è benvenuta:"},
+zh:{tagline:"决定不了？转一下转盘。",options:"你的选项",add:"添加",edit:"编辑",save:"保存",cancel:"取消",del:"删除",placeholder:"新选项…例如披萨、散步、记忆游戏",empty:"还没有选项。添加你自己的——游戏、饭菜、任务，什么都可以。",spin:"🎡 转！",spinning:"转动中…",result:"是：{name}！",removeWinner:"从转盘上拿掉",reset:"全部放回去",onWheel:"转盘上有 {n} 个",doneLabel:"已完成",backOn:"放回去",offWheel:"拿掉",confirmDel:"真的删除“{name}”吗？",needTwo:"请先添加至少两个选项。",soundOn:"🔊 声音开",soundOff:"🔇 声音关",setups:"已保存的设置",setupNamePlaceholder:"设置名称…例如游戏、晚餐",saveSetup:"保存当前转盘",setupsEmpty:"还没有保存的设置。把当前转盘保存为设置，之后可以再次加载。",load:"加载",updateSetup:"用当前转盘更新",setupEntries:"{n} 个选项",confirmDelSetup:"真的删除设置“{name}”吗？",needSetupName:"请先给设置起个名字。",setupNeedEntries:"请先添加至少一个选项。",setupSaved:"设置“{name}”已保存。",setupLoaded:"设置“{name}”已加载。",setupUpdated:"设置“{name}”已更新。",up:"上移",down:"下移",hint:"适用于所有决定不了的事：无聊时做什么、做什么饭、先做哪项任务、和孩子玩什么游戏。添加选项，转一下，就完成了。结果出来后，你可以把赢家从转盘上拿掉，这样它不会马上又出现。所有数据都保存在你的浏览器中（localStorage）——无需账号，没有服务器，可离线使用。 你可以把不同的转盘保存为设置，随时再次加载；声音可以关闭。",donate:"免费工具。如果它对你有帮助，欢迎小额捐赠："},
+hi:{tagline:"फैसला नहीं हो रहा? पहिया घुमाएँ।",options:"आपके विकल्प",add:"जोड़ें",edit:"बदलें",save:"सहेजें",cancel:"रद्द करें",del:"हटाएँ",placeholder:"नया विकल्प… जैसे पिज़्ज़ा, सैर, मेमोरी",empty:"अभी कोई विकल्प नहीं। अपने खुद के जोड़ें — खेल, खाना, काम, कुछ भी।",spin:"🎡 घुमाएँ!",spinning:"घूम रहा है…",result:"यह है: {name}!",removeWinner:"पहिए से हटाएँ",reset:"सब वापस रखें",onWheel:"पहिए पर {n}",doneLabel:"हो गया",backOn:"वापस रखें",offWheel:"हटाएँ",confirmDel:"क्या सच में “{name}” हटाएँ?",needTwo:"पहले कम से कम दो विकल्प जोड़ें।",soundOn:"🔊 आवाज़ चालू",soundOff:"🔇 आवाज़ बंद",setups:"सहेजे गए सेटअप",setupNamePlaceholder:"सेटअप का नाम… जैसे खेल, खाना",saveSetup:"मौजूदा पहिया सहेजें",setupsEmpty:"अभी कोई सहेजा गया सेटअप नहीं। मौजूदा पहिए को सेटअप के रूप में सहेजें ताकि बाद में फिर लोड कर सकें।",load:"लोड करें",updateSetup:"मौजूदा पहिए से अपडेट करें",setupEntries:"{n} विकल्प",confirmDelSetup:"क्या सच में सेटअप “{name}” हटाएँ?",needSetupName:"पहले सेटअप को नाम दें।",setupNeedEntries:"पहले कम से कम एक विकल्प जोड़ें।",setupSaved:"सेटअप “{name}” सहेजा गया।",setupLoaded:"सेटअप “{name}” लोड हुआ।",setupUpdated:"सेटअप “{name}” अपडेट हुआ।",up:"ऊपर ले जाएँ",down:"नीचे ले जाएँ",hint:"हर उस चीज़ के लिए जिसका फैसला न हो: बोरियत में क्या करें, क्या पकाएँ, कौन-सा काम पहले, बच्चों के साथ खेल। विकल्प जोड़ें, घुमाएँ, हो गया। परिणाम के बाद विजेता को पहिए से हटा सकते हैं ताकि वह तुरंत फिर न आए। सब कुछ आपके ब्राउज़र में रहता है (localStorage) — कोई खाता नहीं, कोई सर्वर नहीं, ऑफ़लाइन भी चलता है। अलग-अलग पहियों को सेटअप के रूप में सहेजकर कभी भी फिर लोड कर सकते हैं; आवाज़ बंद भी कर सकते हैं।",donate:"मुफ़्त टूल। अगर यह आपकी मदद करता है, तो छोटा दान स्वागत योग्य है:"},
+ru:{tagline:"Не можете решить? Крутите колесо.",options:"Ваши варианты",add:"Добавить",edit:"Изменить",save:"Сохранить",cancel:"Отмена",del:"Удалить",placeholder:"Новый вариант… напр. Пицца, Прогулка, Мемори",empty:"Пока нет вариантов. Добавьте свои — игры, еду, задачи, что угодно.",spin:"🎡 Крутить!",spinning:"Крутится…",result:"Это: {name}!",removeWinner:"Убрать с колеса",reset:"Вернуть всё",onWheel:"{n} на колесе",doneLabel:"сделано",backOn:"Вернуть",offWheel:"Убрать",confirmDel:"Правда удалить «{name}»?",needTwo:"Сначала добавьте хотя бы два варианта.",soundOn:"🔊 Звук включён",soundOff:"🔇 Звук выключен",setups:"Сохранённые наборы",setupNamePlaceholder:"Название… напр. Игры, Ужин",saveSetup:"Сохранить текущее колесо",setupsEmpty:"Пока нет сохранённых наборов. Сохраните текущее колесо как набор, чтобы загрузить его позже.",load:"Загрузить",updateSetup:"Обновить текущим колесом",setupEntries:"{n} вариантов",confirmDelSetup:"Правда удалить набор «{name}»?",needSetupName:"Сначала дайте набору название.",setupNeedEntries:"Сначала добавьте хотя бы один вариант.",setupSaved:"Набор «{name}» сохранён.",setupLoaded:"Набор «{name}» загружен.",setupUpdated:"Набор «{name}» обновлён.",up:"Вверх",down:"Вниз",hint:"Для всего, что не можете решить: чем заняться от скуки, что приготовить, какая задача первой, игры с детьми. Добавьте варианты, крутите — готово. После результата победителя можно убрать с колеса, чтобы он не выпал снова сразу. Всё остаётся в вашем браузере (localStorage) — без аккаунта и сервера, работает офлайн. Разные колёса можно сохранять как наборы и загружать в любое время; звук можно выключить.",donate:"Бесплатный инструмент. Если он помогает, небольшое пожертвование приветствуется:"}
 };
 const KEY="mywheel-v1";
-let state={lang:"en",entries:[],rotation:0};
-try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.entries))state=p;}}catch(e){}
+let state={lang:"en",entries:[],rotation:0,soundOn:true,setups:[]};
+function cleanEntries(list){
+  if(!Array.isArray(list))return [];
+  const seen=new Set(),out=[];
+  list.forEach(e=>{
+    if(!e||typeof e.name!=="string"||!e.name.trim())return;
+    let id=(typeof e.id==="number"||typeof e.id==="string")?e.id:Date.now()+Math.random();
+    while(seen.has(id))id=Date.now()+Math.random();
+    seen.add(id);
+    out.push({id:id,name:e.name,done:!!e.done});
+  });
+  return out;
+}
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){
+    const p=JSON.parse(raw);
+    if(p&&typeof p==="object"){
+      if(typeof p.lang==="string")state.lang=p.lang;
+      state.entries=cleanEntries(p.entries);
+      if(typeof p.rotation==="number"&&isFinite(p.rotation))state.rotation=p.rotation;
+      state.soundOn=p.soundOn!==false;
+      if(Array.isArray(p.setups)){
+        const seen=new Set();
+        state.setups=p.setups.filter(x=>x&&typeof x.name==="string"&&x.name.trim()).map(x=>{
+          let id=(typeof x.id==="number"||typeof x.id==="string")?x.id:Date.now()+Math.random();
+          while(seen.has(id))id=Date.now()+Math.random();
+          seen.add(id);
+          return {id:id,name:x.name,entries:cleanEntries(x.entries)};
+        });
+      }
+    }
+  }
+}catch(e){}
 if(!I18N[state.lang])state.lang="en";
-if(!Array.isArray(state.entries))state.entries=[];
-let spinning=false,lastWinnerId=null,editingId=null;
+let spinning=false,lastWinnerId=null,editingId=null,editingSetupId=null,setupDraft=null,setupDraftNew="";
 const $=id=>document.getElementById(id);
 function t(k,v){let s=(I18N[state.lang]&&I18N[state.lang][k])||I18N.en[k]||k;if(v)for(const x in v)s=s.split("{"+x+"}").join(String(v[x]));return s;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function active(){return state.entries.filter(e=>!e.done);}
 function colorOf(e){const i=state.entries.indexOf(e);return COLORS[((i%COLORS.length)+COLORS.length)%COLORS.length];}
+let audioCtx=null,lastClickAt=0;
+function ensureAudio(){
+  if(!state.soundOn)return null;
+  try{
+    if(!audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      audioCtx=new AC();
+    }
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    return audioCtx;
+  }catch(e){return null;}
+}
+function playClick(){
+  const ctx=ensureAudio();if(!ctx)return;
+  const now=performance.now();
+  if(now-lastClickAt<30)return;
+  lastClickAt=now;
+  try{
+    const t0=ctx.currentTime,osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type="square";
+    osc.frequency.setValueAtTime(950,t0);
+    osc.frequency.exponentialRampToValueAtTime(520,t0+0.03);
+    g.gain.setValueAtTime(0.07,t0);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+0.035);
+    osc.connect(g);g.connect(ctx.destination);
+    osc.start(t0);osc.stop(t0+0.04);
+  }catch(e){}
+}
+function playFanfare(){
+  const ctx=ensureAudio();if(!ctx)return;
+  try{
+    const notes=[523.25,659.25,783.99,1046.5];
+    notes.forEach((f,i)=>{
+      const t0=ctx.currentTime+i*0.13,osc=ctx.createOscillator(),g=ctx.createGain();
+      osc.type="triangle";osc.frequency.value=f;
+      const dur=i===notes.length-1?0.55:0.28;
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(0.16,t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+dur+0.05);
+    });
+  }catch(e){}
+}
+function copyEntries(list){return list.map(e=>({id:Date.now()+Math.random(),name:e.name,done:!!e.done}));}
 function draw(){
   const cv=$("wheel"),ctx=cv.getContext("2d"),S=cv.width,c=S/2,R=c-14;
   ctx.clearRect(0,0,S,S);
@@ -137,6 +229,11 @@ function render(){
   $("removeWinnerBtn").textContent=t("removeWinner");
   $("resetBtn").textContent=t("reset");
   $("resetBtn").classList.toggle("hidden",!state.entries.some(e=>e.done));
+  $("soundBtn").textContent=t(state.soundOn?"soundOn":"soundOff");
+  $("soundBtn").setAttribute("aria-pressed",state.soundOn?"true":"false");
+  $("setupName").placeholder=t("setupNamePlaceholder");
+  $("saveSetupBtn").textContent=t("saveSetup");
+  $("saveSetupBtn").disabled=spinning;
   const list=$("entryList");list.innerHTML="";
   if(state.entries.length===0){
     const p=document.createElement("p");p.className="note";p.textContent=t("empty");list.appendChild(p);
@@ -171,12 +268,124 @@ function render(){
     }
     list.appendChild(div);
   });
+  renderSetups();
   draw();
+}
+function renderSetups(){
+  const list=$("setupList");list.innerHTML="";
+  if(state.setups.length===0){
+    const p=document.createElement("p");p.className="note";p.textContent=t("setupsEmpty");list.appendChild(p);
+    return;
+  }
+  state.setups.forEach(su=>{
+    const div=document.createElement("div");div.className="item setupItem";
+    const head=document.createElement("div");head.className="setupHead";
+    const left=document.createElement("span");left.className="name";
+    const nm=document.createElement("span");nm.textContent=su.name;
+    const meta=document.createElement("span");meta.className="setupMeta";meta.textContent=t("setupEntries",{n:su.entries.length});
+    left.append(nm,meta);
+    const btns=document.createElement("span");btns.className="row";
+    const loadB=document.createElement("button");loadB.className="small primary";loadB.textContent=t("load");loadB.disabled=spinning;
+    loadB.onclick=()=>{
+      if(spinning)return;
+      state.entries=copyEntries(su.entries);
+      lastWinnerId=null;editingId=null;
+      $("result").textContent="";$("removeWinnerBtn").classList.add("hidden");
+      save();render();
+      $("setupMsg").textContent=t("setupLoaded",{name:su.name});
+    };
+    const updB=document.createElement("button");updB.className="small";updB.textContent=t("updateSetup");updB.disabled=spinning;
+    updB.onclick=()=>{
+      if(spinning)return;
+      if(state.entries.length===0){$("setupMsg").textContent=t("setupNeedEntries");return;}
+      su.entries=copyEntries(state.entries);
+      if(editingSetupId===su.id){editingSetupId=null;setupDraft=null;setupDraftNew="";}
+      save();render();
+      $("setupMsg").textContent=t("setupUpdated",{name:su.name});
+    };
+    const editB=document.createElement("button");editB.className="small";editB.textContent=t("edit");
+    editB.onclick=()=>{
+      editingSetupId=su.id;
+      setupDraft={name:su.name,entries:copyEntries(su.entries)};
+      setupDraftNew="";
+      render();
+    };
+    const delB=document.createElement("button");delB.className="small danger";delB.textContent=t("del");
+    delB.onclick=()=>{
+      if(!confirm(t("confirmDelSetup",{name:su.name})))return;
+      state.setups=state.setups.filter(x=>x.id!==su.id);
+      if(editingSetupId===su.id){editingSetupId=null;setupDraft=null;setupDraftNew="";}
+      save();render();
+    };
+    btns.append(loadB,updB,editB,delB);
+    head.append(left,btns);
+    div.appendChild(head);
+    if(editingSetupId===su.id&&setupDraft){
+      const ed=document.createElement("div");ed.className="setupEditor";
+      const nameInp=document.createElement("input");nameInp.type="text";nameInp.maxLength=60;
+      nameInp.value=setupDraft.name;nameInp.placeholder=t("setupNamePlaceholder");
+      nameInp.addEventListener("input",()=>{setupDraft.name=nameInp.value;});
+      ed.appendChild(nameInp);
+      setupDraft.entries.forEach((e,i)=>{
+        const row=document.createElement("div");row.className="setupEntryRow";
+        const dot=document.createElement("span");dot.className="dot";dot.style.background=COLORS[i%COLORS.length];
+        const inp=document.createElement("input");inp.type="text";inp.maxLength=60;inp.value=e.name;
+        inp.addEventListener("input",()=>{e.name=inp.value;});
+        const doneBox=document.createElement("input");doneBox.type="checkbox";doneBox.checked=!!e.done;
+        doneBox.title=t("doneLabel");doneBox.setAttribute("aria-label",t("doneLabel"));
+        doneBox.addEventListener("change",()=>{e.done=doneBox.checked;});
+        const upB=document.createElement("button");upB.className="small";upB.textContent="↑";
+        upB.title=t("up");upB.setAttribute("aria-label",t("up"));upB.disabled=i===0;
+        upB.onclick=()=>{const tmp=setupDraft.entries[i-1];setupDraft.entries[i-1]=e;setupDraft.entries[i]=tmp;render();};
+        const downB=document.createElement("button");downB.className="small";downB.textContent="↓";
+        downB.title=t("down");downB.setAttribute("aria-label",t("down"));downB.disabled=i===setupDraft.entries.length-1;
+        downB.onclick=()=>{const tmp=setupDraft.entries[i+1];setupDraft.entries[i+1]=e;setupDraft.entries[i]=tmp;render();};
+        const delEB=document.createElement("button");delEB.className="small danger";delEB.textContent=t("del");
+        delEB.onclick=()=>{setupDraft.entries=setupDraft.entries.filter(x=>x.id!==e.id);render();};
+        row.append(dot,inp,doneBox,upB,downB,delEB);
+        ed.appendChild(row);
+      });
+      const addRow=document.createElement("div");addRow.className="addRow";
+      const newInp=document.createElement("input");newInp.type="text";newInp.maxLength=60;
+      newInp.placeholder=t("placeholder");newInp.value=setupDraftNew;
+      newInp.addEventListener("input",()=>{setupDraftNew=newInp.value;});
+      const addToSetup=()=>{
+        const v=newInp.value.trim();if(!v)return;
+        setupDraft.entries.push({id:Date.now()+Math.random(),name:v,done:false});
+        setupDraftNew="";render();
+      };
+      newInp.addEventListener("keydown",ev=>{if(ev.key==="Enter")addToSetup();});
+      const addB=document.createElement("button");addB.className="primary";addB.textContent=t("add");
+      addB.onclick=addToSetup;
+      addRow.append(newInp,addB);
+      ed.appendChild(addRow);
+      const actRow=document.createElement("div");actRow.className="row";
+      const saveB=document.createElement("button");saveB.className="small primary";saveB.textContent=t("save");
+      saveB.onclick=()=>{
+        const name=setupDraft.name.trim();
+        if(!name){$("setupMsg").textContent=t("needSetupName");return;}
+        su.name=name;
+        su.entries=setupDraft.entries
+          .map(e=>({id:e.id,name:e.name.trim(),done:!!e.done}))
+          .filter(e=>e.name);
+        editingSetupId=null;setupDraft=null;setupDraftNew="";
+        save();render();
+        $("setupMsg").textContent=t("setupUpdated",{name:su.name});
+      };
+      const cancelB=document.createElement("button");cancelB.className="small";cancelB.textContent=t("cancel");
+      cancelB.onclick=()=>{editingSetupId=null;setupDraft=null;setupDraftNew="";render();};
+      actRow.append(saveB,cancelB);
+      ed.appendChild(actRow);
+      div.appendChild(ed);
+    }
+    list.appendChild(div);
+  });
 }
 function spin(){
   const list=active();
   if(spinning||list.length<2){if(list.length<2)$("msg").textContent=t("needTwo");return;}
   spinning=true;lastWinnerId=null;$("removeWinnerBtn").classList.add("hidden");
+  ensureAudio();
   $("result").textContent="";$("msg").textContent="";
   render();
   const seg=Math.PI*2/list.length;
@@ -190,10 +399,13 @@ function spin(){
   let delta=((targetMod-startMod)%(Math.PI*2)+(Math.PI*2))%(Math.PI*2);
   const end=start+turns+delta;
   const dur=4200,t0=performance.now();
+  let lastTick=Math.floor(state.rotation/seg);
   function frame(now){
     const p=Math.min(1,(now-t0)/dur);
     const ease=1-Math.pow(1-p,4);
     state.rotation=start+(end-start)*ease;
+    const tick=Math.floor(state.rotation/seg);
+    if(tick!==lastTick){lastTick=tick;playClick();}
     draw();
     if(p<1){requestAnimationFrame(frame);}
     else{
@@ -205,6 +417,7 @@ function spin(){
       const w=document.createElement("span");w.className="win";w.textContent=winner.name;r.appendChild(w);
       r.append(document.createTextNode(parts[1]||""));
       $("removeWinnerBtn").classList.remove("hidden");
+      playFanfare();
       save();render();
       // render() redraws result area text? No: result kept, but re-show remove button state
       $("removeWinnerBtn").classList.remove("hidden");
@@ -228,7 +441,24 @@ function addEntry(){
 }
 $("addBtn").addEventListener("click",addEntry);
 $("newEntry").addEventListener("keydown",e=>{if(e.key==="Enter")addEntry();});
-$("lang").addEventListener("change",e=>{state.lang=e.target.value;save();render();});
+$("lang").addEventListener("change",e=>{state.lang=e.target.value;$("msg").textContent="";$("setupMsg").textContent="";save();render();});
+$("soundBtn").addEventListener("click",()=>{
+  state.soundOn=!state.soundOn;
+  save();render();
+  if(state.soundOn)playClick();
+});
+function saveSetup(){
+  if(spinning)return;
+  const name=$("setupName").value.trim();
+  if(!name){$("setupMsg").textContent=t("needSetupName");return;}
+  if(state.entries.length===0){$("setupMsg").textContent=t("setupNeedEntries");return;}
+  state.setups.push({id:Date.now()+Math.random(),name:name,entries:copyEntries(state.entries)});
+  $("setupName").value="";
+  save();render();
+  $("setupMsg").textContent=t("setupSaved",{name:name});
+}
+$("saveSetupBtn").addEventListener("click",saveSetup);
+$("setupName").addEventListener("keydown",e=>{if(e.key==="Enter")saveSetup();});
 render();
 </script>
 </body>
